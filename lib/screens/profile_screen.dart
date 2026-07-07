@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../widgets/custom_nav.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../widgets/custom_nav.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -10,13 +10,12 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const Color orange = Color(0xFFFF6633);
   String get _userId => FirebaseAuth.instance.currentUser!.uid;
 
-  String name = 'Alex Johnson';
-  String email = 'alexjohnson@gmail.com';
+  String name = 'Loading...';
+  String email = 'Loading...';
   String phone = '+ (60) 12-345-6789';
-  String address = '123, Jalan Sunsuria, 43900 Sepang Selangor';
+  String address = '123, Jalan Sunsuria, Sepang';
   bool _loading = true;
 
   final _db = FirebaseFirestore.instance;
@@ -56,7 +55,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       'phone': p,
       'address': a,
       'updatedAt': FieldValue.serverTimestamp(),
-    });
+    }, SetOptions(merge: true));
+
     setState(() {
       name = n;
       email = e;
@@ -65,40 +65,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  Future<void> _deleteProfile() async {
-    await _db.collection('users').doc(_userId).delete();
-    setState(() {
-      name = 'Alex Johnson';
-      email = 'alexjohnson@gmail.com';
-      phone = '+ (60) 12-345-6789';
-      address = '123, Jalan Sunsuria';
-    });
-  }
-
-  void _showEditDialog() {
+  void _showEditDialog(Color primaryOrange) {
     final nc = TextEditingController(text: name);
     final ec = TextEditingController(text: email);
     final pc = TextEditingController(text: phone);
     final ac = TextEditingController(text: address);
+
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
           'Edit Profile',
-          style: TextStyle(fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
         content: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _field(nc, 'Name', Icons.person_outline),
+              _buildTextField(nc, 'Name', Icons.person_outline, primaryOrange),
               const SizedBox(height: 12),
-              _field(ec, 'E-mail', Icons.mail_outline),
+              _buildTextField(ec, 'E-mail', Icons.mail_outline, primaryOrange),
               const SizedBox(height: 12),
-              _field(pc, 'Phone Number', Icons.phone_outlined),
+              _buildTextField(
+                pc,
+                'Phone Number',
+                Icons.phone_outlined,
+                primaryOrange,
+              ),
               const SizedBox(height: 12),
-              _field(ac, 'Address', Icons.home_outlined),
+              _buildTextField(
+                ac,
+                'Address',
+                Icons.home_outlined,
+                primaryOrange,
+              ),
             ],
           ),
         ),
@@ -107,44 +113,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
           ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              await _deleteProfile();
-            },
-            child: const Text('Reset', style: TextStyle(color: Colors.red)),
-          ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryOrange,
+              foregroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? Colors.black
+                  : Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              elevation: 0,
+            ),
             onPressed: () async {
               await _saveProfile(nc.text, ec.text, pc.text, ac.text);
               if (mounted) Navigator.pop(context);
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: orange,
-              shape: const StadiumBorder(),
-              elevation: 0,
+            child: const Text(
+              'Save',
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            child: const Text('Save', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
     );
   }
 
-  Widget _field(TextEditingController c, String label, IconData icon) {
+  Widget _buildTextField(
+    TextEditingController controller,
+    String label,
+    IconData icon,
+    Color primaryOrange,
+  ) {
     return TextField(
-      controller: c,
+      controller: controller,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: orange, size: 20),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: orange),
+        labelStyle: const TextStyle(color: Colors.grey),
+        prefixIcon: Icon(icon, color: primaryOrange),
+        filled: true,
+        fillColor: Theme.of(context).brightness == Brightness.dark
+            ? Colors.grey.shade900
+            : const Color(0xFFF5F5F5),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
       ),
     );
@@ -152,265 +165,278 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading)
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: orange)),
-      );
+    final theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color primaryOrange = isDark
+        ? const Color(0xFFFF9E79)
+        : const Color(0xFFFF6B35); // CHANGED TO INSTANCE VARIABLE
+    final onSurface = theme.colorScheme.onSurface;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F2),
+      backgroundColor: theme.scaffoldBackgroundColor,
       bottomNavigationBar: const CustomBottomNav(activeIndex: 3),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
+      appBar: AppBar(
+        title: const Text(
+          "My Profile",
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: primaryOrange,
+        foregroundColor: isDark ? Colors.black : Colors.white,
+        elevation: 0,
+      ),
+      body: _loading
+          ? Center(child: CircularProgressIndicator(color: primaryOrange))
+          : SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
                 children: [
-                  const Icon(Icons.arrow_back, size: 22, color: Colors.black),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Profile',
+                  Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.bottomCenter,
+                    children: [
+                      Container(
+                        height: 120,
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: primaryOrange,
+                          borderRadius: const BorderRadius.only(
+                            bottomLeft: Radius.circular(30),
+                            bottomRight: Radius.circular(30),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: -50,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: theme.scaffoldBackgroundColor,
+                              width: 4,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 5),
+                              ),
+                            ],
+                          ),
+                          child: CircleAvatar(
+                            radius: 50,
+                            // Use solid surface color in dark mode to prevent transparency bleeding
+                            backgroundColor: isDark
+                                ? theme.colorScheme.surface
+                                : const Color(0xFFFFE5DB),
+                            child: Icon(
+                              Icons.person,
+                              size: 50,
+                              color: primaryOrange,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 60),
+
+                  Text(
+                    name,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      color: onSurface,
                     ),
                   ),
-                  const Spacer(),
-                  const Icon(
-                    Icons.settings_outlined,
-                    size: 24,
-                    color: Colors.black,
+                  const SizedBox(height: 4),
+                  Text(
+                    email,
+                    style: const TextStyle(fontSize: 14, color: Colors.grey),
                   ),
-                ],
-              ),
-            ),
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                CircleAvatar(
-                  radius: 38,
-                  backgroundColor: const Color(0xFFD6E4F7),
-                  child: ClipOval(
-                    child: Image.network(
-                      'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
-                      width: 76,
-                      height: 76,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.person,
-                        size: 44,
-                        color: Color(0xFF5B8DB8),
+                  const SizedBox(height: 25),
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _buildStatCard(
+                            context,
+                            Icons.star_rounded,
+                            "450",
+                            "Loyalty Points",
+                            Colors.amber,
+                          ),
+                        ),
+                        const SizedBox(width: 15),
+                        Expanded(
+                          child: _buildStatCard(
+                            context,
+                            Icons.local_activity_rounded,
+                            "3",
+                            "Active Vouchers",
+                            const Color(0xFF2EBA6C),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          _InfoRow(
+                            icon: Icons.phone_outlined,
+                            title: 'Phone Number',
+                            value: phone,
+                            orange: primaryOrange,
+                          ),
+                          const Divider(
+                            height: 1,
+                            indent: 60,
+                            color: Colors.grey,
+                          ),
+                          _InfoRow(
+                            icon: Icons.home_outlined,
+                            title: 'Delivery Address',
+                            value: address,
+                            orange: primaryOrange,
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: orange, width: 1.5),
+                  const SizedBox(height: 25),
+
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryOrange,
+                      foregroundColor: isDark ? Colors.black : Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 30,
+                        vertical: 14,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
                     ),
-                    child: const Icon(
-                      Icons.camera_alt_outlined,
-                      size: 13,
-                      color: orange,
+                    icon: const Icon(Icons.edit_rounded, size: 18),
+                    label: const Text(
+                      "Edit Profile",
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
+                    onPressed: () => _showEditDialog(primaryOrange),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              name,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: _showEditDialog,
-              icon: const Icon(Icons.edit, size: 13, color: Colors.white),
-              label: const Text(
-                'Edit Profile',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: orange,
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 36,
-                  vertical: 10,
-                ),
-                elevation: 0,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  const _StatItem(
-                    icon: Icons.confirmation_number_outlined,
-                    value: '7',
-                    label: 'Vouchers',
-                  ),
-                  _VDiv(),
-                  const _StatItem(
-                    icon: Icons.receipt_long_outlined,
-                    value: '21',
-                    label: 'Orders',
-                  ),
-                  _VDiv(),
-                  const _StatItem(
-                    icon: Icons.favorite_border,
-                    value: '5',
-                    label: 'Favourites',
-                  ),
-                  _VDiv(),
-                  const _StatItem(
-                    icon: Icons.star_border,
-                    value: '100',
-                    label: 'Points',
-                  ),
+                  const SizedBox(height: 30),
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                children: [
-                  _InfoRow(
-                    icon: Icons.person_outline,
-                    title: 'Name',
-                    value: name,
-                  ),
-                  const Divider(height: 1, indent: 62),
-                  _InfoRow(
-                    icon: Icons.mail_outline,
-                    title: 'E-mail',
-                    value: email,
-                  ),
-                  const Divider(height: 1, indent: 62),
-                  _InfoRow(
-                    icon: Icons.phone_outlined,
-                    title: 'Phone Number',
-                    value: phone,
-                  ),
-                  const Divider(height: 1, indent: 62),
-                  _InfoRow(
-                    icon: Icons.home_outlined,
-                    title: 'Address',
-                    value: address,
-                  ),
-                ],
-              ),
+    );
+  }
+
+  Widget _buildStatCard(
+    BuildContext context,
+    IconData icon,
+    String value,
+    String label,
+    Color iconColor,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: iconColor, size: 32),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
-            const Spacer(),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        ],
       ),
     );
   }
 }
 
-class _StatItem extends StatelessWidget {
-  final IconData icon;
-  final String value, label;
-  const _StatItem({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(icon, color: const Color(0xFFFF6633), size: 22),
-      const SizedBox(height: 2),
-      Text(
-        value,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 15,
-          color: Colors.black,
-        ),
-      ),
-      Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-    ],
-  );
-}
-
-class _VDiv extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) =>
-      Container(height: 40, width: 1, color: Colors.grey[200]);
-}
-
 class _InfoRow extends StatelessWidget {
   final IconData icon;
   final String title, value;
+  final Color orange;
   const _InfoRow({
     required this.icon,
     required this.title,
     required this.value,
+    required this.orange,
   });
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-    child: Row(
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFF6633),
-            shape: BoxShape.circle,
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: orange.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: orange, size: 22),
           ),
-          child: Icon(icon, color: Colors.white, size: 17),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: Colors.black,
+          const SizedBox(width: 15),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
-              ),
-              Text(
-                value,
-                style: const TextStyle(fontSize: 11, color: Colors.black54),
-              ),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

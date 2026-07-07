@@ -9,9 +9,6 @@ class SupportScreen extends StatefulWidget {
 }
 
 class _SupportScreenState extends State<SupportScreen> {
-  static const Color orange = Color(0xFFFF6633);
-  static const Color orangeLight = Color(0xFFFFF0E8);
-
   final _searchCtrl = TextEditingController();
 
   final List<Map<String, String>> _faqs = [
@@ -40,32 +37,38 @@ class _SupportScreenState extends State<SupportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color orange = isDark
+        ? const Color(0xFFFF9E79)
+        : const Color(0xFFFF6633); // DYNAMIC
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F2),
+      backgroundColor: theme.scaffoldBackgroundColor,
       bottomNavigationBar: const CustomBottomNav(activeIndex: 4),
       body: SafeArea(
         child: Column(
           children: [
             Container(
-              color: Colors.white,
+              color: theme.colorScheme.surface,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
-                    child: const Icon(
+                    child: Icon(
                       Icons.arrow_back,
                       size: 22,
-                      color: Colors.black,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Text(
+                  Text(
                     'Support',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      color: theme.colorScheme.onSurface,
                     ),
                   ),
                 ],
@@ -92,19 +95,19 @@ class _SupportScreenState extends State<SupportScreen> {
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.restaurant_menu_rounded,
-                        color: Colors.white,
+                        color: isDark ? Colors.black : Colors.white,
                         size: 38,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'How can we help?',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -116,11 +119,12 @@ class _SupportScreenState extends State<SupportScreen> {
                     const SizedBox(height: 16),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: TextField(
                         controller: _searchCtrl,
+                        style: TextStyle(color: theme.colorScheme.onSurface),
                         decoration: InputDecoration(
                           hintText: 'Search help articles...',
                           hintStyle: TextStyle(
@@ -139,11 +143,11 @@ class _SupportScreenState extends State<SupportScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const _SectionHeader('FREQUENTLY ASKED QUESTIONS'),
+                    _SectionHeader('FREQUENTLY ASKED QUESTIONS', theme: theme),
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
@@ -153,9 +157,9 @@ class _SupportScreenState extends State<SupportScreen> {
                             children: [
                               if (i > 0) const Divider(height: 1, indent: 16),
                               Theme(
-                                data: Theme.of(
-                                  context,
-                                ).copyWith(dividerColor: Colors.transparent),
+                                data: theme.copyWith(
+                                  dividerColor: Colors.transparent,
+                                ),
                                 child: ExpansionTile(
                                   tilePadding: const EdgeInsets.symmetric(
                                     horizontal: 16,
@@ -163,15 +167,16 @@ class _SupportScreenState extends State<SupportScreen> {
                                   ),
                                   title: Text(
                                     faq['q']!,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 13,
-                                      color: Colors.black87,
+                                      color: theme.colorScheme.onSurface,
                                     ),
                                   ),
-                                  trailing: const Icon(
+                                  trailing: Icon(
                                     Icons.keyboard_arrow_down,
-                                    color: Colors.black54,
+                                    color: theme.colorScheme.onSurface
+                                        .withOpacity(0.6),
                                   ),
                                   children: [
                                     Padding(
@@ -198,31 +203,37 @@ class _SupportScreenState extends State<SupportScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const _SectionHeader('CONTACT US'),
+                    _SectionHeader('CONTACT US', theme: theme),
                     const SizedBox(height: 8),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Column(
+                      child: Column(
                         children: [
                           _ContactRow(
                             icon: Icons.chat_bubble_outline,
                             title: 'Live Chat',
                             subtitle: 'Average wait: 2 mins',
+                            orange: orange,
+                            theme: theme,
                           ),
-                          Divider(height: 1, indent: 64),
+                          const Divider(height: 1, indent: 64),
                           _ContactRow(
                             icon: Icons.mail_outline,
                             title: 'Email Support',
                             subtitle: 'Response within 24 hours',
+                            orange: orange,
+                            theme: theme,
                           ),
-                          Divider(height: 1, indent: 64),
+                          const Divider(height: 1, indent: 64),
                           _ContactRow(
                             icon: Icons.phone_outlined,
                             title: 'Call Us',
                             subtitle: 'Mon-Fri, 9am - 6pm',
+                            orange: orange,
+                            theme: theme,
                           ),
                         ],
                       ),
@@ -243,11 +254,11 @@ class _SupportScreenState extends State<SupportScreen> {
                           Container(
                             width: 36,
                             height: 36,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.black : Colors.white,
                               shape: BoxShape.circle,
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
                                 '?',
                                 style: TextStyle(
@@ -259,20 +270,20 @@ class _SupportScreenState extends State<SupportScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          const Text(
+                          Text(
                             'Still stuck?',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: isDark ? Colors.black : Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Open a support ticket and we\'ll get\nback to you personally.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: isDark ? Colors.black87 : Colors.white70,
                               fontSize: 12,
                             ),
                           ),
@@ -280,7 +291,9 @@ class _SupportScreenState extends State<SupportScreen> {
                           ElevatedButton(
                             onPressed: () {},
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
+                              backgroundColor: isDark
+                                  ? Colors.black
+                                  : Colors.white,
                               shape: const StadiumBorder(),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 32,
@@ -288,7 +301,7 @@ class _SupportScreenState extends State<SupportScreen> {
                               ),
                               elevation: 0,
                             ),
-                            child: const Text(
+                            child: Text(
                               'Create Ticket',
                               style: TextStyle(
                                 color: orange,
@@ -314,7 +327,8 @@ class _SupportScreenState extends State<SupportScreen> {
 
 class _SectionHeader extends StatelessWidget {
   final String text;
-  const _SectionHeader(this.text);
+  final ThemeData theme;
+  const _SectionHeader(this.text, {required this.theme});
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
@@ -333,10 +347,14 @@ class _SectionHeader extends StatelessWidget {
 class _ContactRow extends StatelessWidget {
   final IconData icon;
   final String title, subtitle;
+  final Color orange;
+  final ThemeData theme;
   const _ContactRow({
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.orange,
+    required this.theme,
   });
   @override
   Widget build(BuildContext context) => Padding(
@@ -346,11 +364,11 @@ class _ContactRow extends StatelessWidget {
         Container(
           width: 38,
           height: 38,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFFF0E8),
+          decoration: BoxDecoration(
+            color: orange.withOpacity(0.12),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: const Color(0xFFFF6633), size: 18),
+          child: Icon(icon, color: orange, size: 18),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -359,10 +377,10 @@ class _ContactRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: Colors.black87,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
               Text(

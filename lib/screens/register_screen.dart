@@ -18,14 +18,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  bool _isLoading = false; // Loading state
-
-  static const Color _orange = Color(0xFFFF6B2C);
-  static const Color _background = Color(0xFFFFFFFF);
-  static const Color _surfaceGrey = Color(0xFFF5F5F5);
-  static const Color _borderGrey = Color(0xFFE0E0E0);
-  static const Color _textPrimary = Color(0xFF1A1A1A);
-  static const Color _textSecondary = Color(0xFF757575);
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -36,7 +29,7 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  // --- THE REGISTRATION LOGIC ---
+  // --- THE UPDATED REGISTRATION LOGIC WITH SETTINGS INITIALIZATION ---
   Future<void> _registerUser() async {
     if (_passwordController.text != _confirmPasswordController.text) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -58,17 +51,24 @@ class _RegisterPageState extends State<RegisterPage> {
             password: _passwordController.text.trim(),
           );
 
-      // 2. Sync their data to the Firestore 'users' collection for the Profile Screen!
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userCredential.user!.uid)
-          .set({
-            'name': _nameController.text.trim(),
-            'email': _emailController.text.trim(),
-            'phone': '', // Blank for now, they can update in Profile
-            'address': '', // Blank for now
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+      String uid = userCredential.user!.uid;
+
+      // 2. Sync profile data to 'users' collection
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'name': _nameController.text.trim(),
+        'email': _emailController.text.trim(),
+        'phone': '',
+        'address': '',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      // 3. FIX: Initialize their personal app settings row immediately!
+      await FirebaseFirestore.instance.collection('settings').doc(uid).set({
+        'notifications': true,
+        'locationServices': true,
+        'isDarkMode': false, // Starts in light mode by default
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
 
       if (mounted) {
         Navigator.pushReplacement(
@@ -93,6 +93,8 @@ class _RegisterPageState extends State<RegisterPage> {
     required TextEditingController controller,
     required String hint,
     required IconData prefixIcon,
+    required Color orange,
+    required ThemeData theme,
     bool obscure = false,
     bool showToggle = false,
     VoidCallback? onToggle,
@@ -102,40 +104,44 @@ class _RegisterPageState extends State<RegisterPage> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: _textPrimary,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
           obscureText: obscure,
+          style: TextStyle(color: theme.colorScheme.onSurface),
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: Icon(prefixIcon, color: _textSecondary, size: 20),
+            hintStyle: const TextStyle(color: Colors.grey),
+            prefixIcon: Icon(prefixIcon, color: Colors.grey, size: 20),
             suffixIcon: showToggle
                 ? IconButton(
                     icon: Icon(
                       obscure
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: _textSecondary,
+                      color: Colors.grey,
                       size: 20,
                     ),
                     onPressed: onToggle,
                   )
                 : null,
             filled: true,
-            fillColor: _surfaceGrey,
+            fillColor: theme.brightness == Brightness.dark
+                ? Colors.grey.shade900
+                : const Color(0xFFF5F5F5),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _borderGrey),
+              borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: _orange, width: 1.8),
+              borderSide: BorderSide(color: orange, width: 1.8),
             ),
           ),
         ),
@@ -145,8 +151,14 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color orange = isDark
+        ? const Color(0xFFFF9E79)
+        : const Color(0xFFFF6B2C);
+
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28.0),
@@ -159,7 +171,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: _orange,
+                    color: orange,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Icon(
@@ -170,13 +182,13 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Create Account',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
-                  color: _textPrimary,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 36),
@@ -185,6 +197,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 controller: _nameController,
                 hint: 'John Doe',
                 prefixIcon: Icons.person_outline_rounded,
+                orange: orange,
+                theme: theme,
               ),
               const SizedBox(height: 20),
               _buildField(
@@ -192,6 +206,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 controller: _emailController,
                 hint: 'your.email@example.com',
                 prefixIcon: Icons.email_outlined,
+                orange: orange,
+                theme: theme,
               ),
               const SizedBox(height: 20),
               _buildField(
@@ -203,6 +219,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 showToggle: true,
                 onToggle: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
+                orange: orange,
+                theme: theme,
               ),
               const SizedBox(height: 20),
               _buildField(
@@ -215,17 +233,18 @@ class _RegisterPageState extends State<RegisterPage> {
                 onToggle: () => setState(
                   () => _obscureConfirmPassword = !_obscureConfirmPassword,
                 ),
+                orange: orange,
+                theme: theme,
               ),
               const SizedBox(height: 32),
 
-              // CREATE ACCOUNT BUTTON
               SizedBox(
                 height: 54,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _registerUser,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _orange,
-                    foregroundColor: Colors.white,
+                    backgroundColor: orange,
+                    foregroundColor: isDark ? Colors.black : Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -247,14 +266,14 @@ class _RegisterPageState extends State<RegisterPage> {
                 children: [
                   const Text(
                     'Already have an account? ',
-                    style: TextStyle(color: _textSecondary, fontSize: 14),
+                    style: TextStyle(color: Colors.grey, fontSize: 14),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text(
+                    child: Text(
                       'Login',
                       style: TextStyle(
-                        color: _orange,
+                        color: orange,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),

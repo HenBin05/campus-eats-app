@@ -11,10 +11,15 @@ class CustomBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color primaryOrange = isDark
+        ? const Color(0xFFFF9E79)
+        : const Color(0xFFFF6B35);
+
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
       currentIndex: activeIndex,
-      selectedItemColor: const Color(0xFFFF6B35),
+      selectedItemColor: primaryOrange, // DYNAMIC ACCENT
       unselectedItemColor: Colors.grey,
       onTap: (index) {
         if (index == activeIndex) return;

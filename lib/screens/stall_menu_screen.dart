@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'global_cart.dart';
-import 'cart_screen.dart'; // We will create this file in Step 3!
+import 'cart_screen.dart';
+import 'map_screen.dart';
 
 class StallMenuScreen extends StatefulWidget {
   final String stallId;
@@ -20,14 +21,38 @@ class StallMenuScreen extends StatefulWidget {
 class _StallMenuScreenState extends State<StallMenuScreen> {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color primaryOrange = isDark
+        ? const Color(0xFFFF9E79)
+        : const Color(0xFFFF6B35); // DYNAMIC
+    const Color secondaryGreen = Color(0xFF2EBA6C);
+
     return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text(widget.stallName),
-        backgroundColor: const Color(0xFFFF6B35),
-        foregroundColor: Colors.white,
+        title: Text(
+          widget.stallName,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: primaryOrange,
+        foregroundColor: isDark ? Colors.black : Colors.white,
+        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.shopping_cart),
+            icon: const Icon(Icons.location_on_outlined, size: 26),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      MapScreen(targetStallName: widget.stallName),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.shopping_bag_outlined, size: 26),
             onPressed: () {
               Navigator.push(
                 context,
@@ -35,24 +60,23 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
               );
             },
           ),
+          const SizedBox(width: 8),
         ],
       ),
-      // Here is the StreamBuilder for the Menu!
       body: StreamBuilder<QuerySnapshot>(
-        // THE MAGIC LINE: We use .where() to filter the menu by stallId
         stream: FirebaseFirestore.instance
             .collection('menu')
             .where('stallId', isEqualTo: widget.stallId)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return Center(
+              child: CircularProgressIndicator(color: primaryOrange),
+            );
           }
-
           if (snapshot.hasError) {
             return const Center(child: Text('Error loading menu.'));
           }
-
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return const Center(
               child: Text(
@@ -62,95 +86,102 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
             );
           }
 
-          // Extract the filtered list of food items
           final menuItems = snapshot.data!.docs;
 
           return ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            physics: const BouncingScrollPhysics(),
             itemCount: menuItems.length,
             itemBuilder: (context, index) {
               var food = menuItems[index].data() as Map<String, dynamic>;
 
-              // Safely extract the data
               String foodName = food['name'] ?? 'Unknown Item';
-              // Convert the number from Firebase into a double, default to 0.0 if missing
               double foodPrice = (food['price'] ?? 0.0).toDouble();
               String foodImage =
                   food['imageUrl'] ?? 'https://via.placeholder.com/80';
 
-              return Card(
-                margin: const EdgeInsets.only(bottom: 15),
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
+              return Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(12.0),
                   child: Row(
                     children: [
-                      // 1. Food Image
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                         child: Image.network(
                           foodImage,
                           width: 80,
                           height: 80,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.fastfood, size: 40),
                         ),
                       ),
-                      const SizedBox(width: 15),
-
-                      // 2. Food Details
+                      const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               foodName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
+                                color: theme.colorScheme.onSurface,
                               ),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 6),
                             Text(
                               "RM ${foodPrice.toStringAsFixed(2)}",
-                              style: const TextStyle(
-                                color: Color(0xFFFF6B35),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                              style: TextStyle(
+                                color: primaryOrange,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
                               ),
                             ),
                           ],
                         ),
                       ),
-
-                      // 3. Add to Cart Button (The next phase!)
-                      // 3. Add to Cart Button
-                      IconButton(
-                        icon: const Icon(
-                          Icons.add_shopping_cart,
-                          color: Color(0xFFFF6B35),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: secondaryGreen.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(30),
                         ),
-                        onPressed: () {
-                          // Add the selected food to our global cart list
-                          myCart.add({
-                            'name': foodName,
-                            'price': foodPrice,
-                            'stallId': widget.stallId,
-                          });
+                        child: IconButton(
+                          icon: const Icon(
+                            Icons.add_shopping_cart_rounded,
+                            color: secondaryGreen,
+                            size: 22,
+                          ),
+                          onPressed: () {
+                            myCart.add({
+                              'name': foodName,
+                              'price': foodPrice,
+                              'stallId': widget.stallId,
+                            });
 
-                          // Show the popup message
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text("$foodName added to cart!"),
-                              duration: const Duration(seconds: 1),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text("Added $foodName to basket! 😋"),
+                                duration: const Duration(milliseconds: 800),
+                                backgroundColor: secondaryGreen,
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
