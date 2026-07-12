@@ -28,7 +28,7 @@ class _CartScreenState extends State<CartScreen> {
       DocumentReference orderRef = await FirebaseFirestore.instance
           .collection('orders')
           .add({
-            'userId': currentUserId, // <-- THIS IS THE MISSING TAG!
+            'userId': currentUserId,
             'items': List.from(myCart),
             'totalAmount': _totalPrice,
             'status': 'Preparing',
@@ -106,7 +106,7 @@ class _CartScreenState extends State<CartScreen> {
                           borderRadius: BorderRadius.circular(14),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
+                              color: Colors.black.withValues(alpha: 0.02),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -155,7 +155,7 @@ class _CartScreenState extends State<CartScreen> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 15,
                         offset: const Offset(0, -4),
                       ),

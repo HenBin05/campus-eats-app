@@ -81,24 +81,12 @@ class _SupportScreenState extends State<SupportScreen> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const SizedBox(height: 8),
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: orange,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [
-                          BoxShadow(
-                            color: orange.withOpacity(0.30),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.restaurant_menu_rounded,
-                        color: isDark ? Colors.black : Colors.white,
-                        size: 38,
+                    Center(
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        width: 90,
+                        height: 90,
+                        fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -176,7 +164,7 @@ class _SupportScreenState extends State<SupportScreen> {
                                   trailing: Icon(
                                     Icons.keyboard_arrow_down,
                                     color: theme.colorScheme.onSurface
-                                        .withOpacity(0.6),
+                                        .withValues(alpha: 0.6),
                                   ),
                                   children: [
                                     Padding(
@@ -365,7 +353,7 @@ class _ContactRow extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: orange.withOpacity(0.12),
+            color: orange.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: orange, size: 18),

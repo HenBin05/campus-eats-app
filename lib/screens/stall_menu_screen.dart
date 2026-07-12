@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'global_cart.dart';
 import 'cart_screen.dart';
 import 'map_screen.dart';
@@ -25,7 +26,7 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
     final bool isDark = theme.brightness == Brightness.dark;
     final Color primaryOrange = isDark
         ? const Color(0xFFFF9E79)
-        : const Color(0xFFFF6B35); // DYNAMIC
+        : const Color(0xFFFF6B35);
     const Color secondaryGreen = Color(0xFF2EBA6C);
 
     return Scaffold(
@@ -40,7 +41,7 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.location_on_outlined, size: 26),
+            icon: const Icon(Icons.location_on_outlined, size: 24),
             onPressed: () {
               Navigator.push(
                 context,
@@ -52,7 +53,7 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.shopping_bag_outlined, size: 26),
+            icon: const Icon(Icons.shopping_bag_outlined, size: 24),
             onPressed: () {
               Navigator.push(
                 context,
@@ -60,7 +61,7 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
               );
             },
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: StreamBuilder<QuerySnapshot>(
@@ -107,7 +108,7 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -153,7 +154,7 @@ class _StallMenuScreenState extends State<StallMenuScreen> {
                       ),
                       Container(
                         decoration: BoxDecoration(
-                          color: secondaryGreen.withOpacity(0.1),
+                          color: secondaryGreen.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(30),
                         ),
                         child: IconButton(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // REQUIRED FOR ACCOUNT ISOLATION
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../widgets/custom_nav.dart';
 
@@ -12,7 +12,6 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  // Memory check to make sure the chime plays exactly once per completed order
   final Set<String> _notifiedOrders = {};
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -28,15 +27,34 @@ class _OrdersScreenState extends State<OrdersScreen> {
     super.dispose();
   }
 
-  void _triggerOrderReadyAlert(
+  Future<void> _triggerOrderReadyAlert(
     BuildContext context,
     String orderId,
     String orderDetails,
     ThemeData theme,
     Color accentGreen,
     Color primaryOrange,
-  ) {
-    _audioPlayer.play(AssetSource('audio/chime.mp3'));
+  ) async {
+    String soundPath = 'audio/ding.mp3';
+
+    try {
+      String uid = FirebaseAuth.instance.currentUser!.uid;
+      DocumentSnapshot settingsDoc = await FirebaseFirestore.instance
+          .collection('settings')
+          .doc(uid)
+          .get();
+
+      if (settingsDoc.exists &&
+          settingsDoc.data().toString().contains('notificationSound')) {
+        soundPath = settingsDoc.get('notificationSound');
+      }
+    } catch (e) {
+      debugPrint("Could not fetch global sound: $e");
+    }
+
+    _audioPlayer.play(AssetSource(soundPath));
+
+    if (!context.mounted) return;
 
     showDialog(
       context: context,
@@ -54,7 +72,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: accentGreen.withOpacity(0.15),
+                  color: accentGreen.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -184,6 +202,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   .map((item) => item['name'])
                   .join(", ");
 
+              String orderStallId = 'unknown';
+              if (itemsList.isNotEmpty &&
+                  itemsList.first.containsKey('stallId')) {
+                orderStallId = itemsList.first['stallId'].toString();
+              }
+
               bool isPreparing = status == 'Preparing';
 
               if (status == 'Completed' && !_notifiedOrders.contains(orderId)) {
@@ -207,7 +231,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
@@ -250,8 +274,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: isPreparing
-                                  ? primaryOrange.withOpacity(0.15)
-                                  : accentGreen.withOpacity(0.15),
+                                  ? primaryOrange.withValues(alpha: 0.15)
+                                  : accentGreen.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(

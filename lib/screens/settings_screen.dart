@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../widgets/custom_nav.dart';
 import '../theme_notifier.dart';
 import 'support_screen.dart';
@@ -16,17 +17,32 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String get _userId => FirebaseAuth.instance.currentUser!.uid;
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
   bool _notifications = true;
   bool _locationServices = true;
+  String _notificationSound = 'audio/ding.mp3';
   bool _loading = true;
 
   final _db = FirebaseFirestore.instance;
+
+  final List<Map<String, String>> _audioOptions = [
+    {'name': 'Default Ding', 'path': 'audio/chime.mp3'},
+    {'name': 'Bell', 'path': 'audio/bells.wav'},
+    {'name': 'Chinese', 'path': 'audio/chinese.mp3'},
+    {'name': 'Sparkle', 'path': 'audio/sparkle.wav'},
+  ];
 
   @override
   void initState() {
     super.initState();
     _readSettings();
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
   }
 
   Future<void> _readSettings() async {
@@ -41,6 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         setState(() {
           _notifications = d['notifications'] ?? true;
           _locationServices = d['locationServices'] ?? true;
+          _notificationSound = d['notificationSound'] ?? 'audio/ding.mp3';
         });
       }
     } catch (_) {
@@ -53,9 +70,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _db.collection('settings').doc(_userId).set({
       'notifications': _notifications,
       'locationServices': _locationServices,
+      'notificationSound': _notificationSound,
       'isDarkMode': ThemeNotifier.isDarkMode.value,
       'updatedAt': FieldValue.serverTimestamp(),
-    });
+    }, SetOptions(merge: true));
   }
 
   void _onToggle(String key, bool value) {
@@ -66,13 +84,77 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _saveSettings();
   }
 
+  String _getSoundName() {
+    final option = _audioOptions.firstWhere(
+      (o) => o['path'] == _notificationSound,
+      orElse: () => _audioOptions[0],
+    );
+    return option['name']!;
+  }
+
+  void _showSoundPicker(
+    BuildContext context,
+    Color primaryOrange,
+    ThemeData theme,
+  ) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          backgroundColor: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            "Alert Sound",
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: _audioOptions.map((option) {
+              bool isSelected = _notificationSound == option['path'];
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  option['name']!,
+                  style: TextStyle(
+                    color: isSelected
+                        ? primaryOrange
+                        : theme.colorScheme.onSurface,
+                    fontWeight: isSelected
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                  ),
+                ),
+                trailing: isSelected
+                    ? Icon(Icons.check_circle_rounded, color: primaryOrange)
+                    : const Icon(Icons.circle_outlined, color: Colors.grey),
+                onTap: () {
+                  _audioPlayer.play(AssetSource(option['path']!));
+                  setState(() {
+                    _notificationSound = option['path']!;
+                  });
+                  _saveSettings();
+                  Navigator.pop(context);
+                },
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bool isDark = theme.brightness == Brightness.dark;
     final Color primaryOrange = isDark
         ? const Color(0xFFFF9E79)
-        : const Color(0xFFFF6B35); // DYNAMIC
+        : const Color(0xFFFF6B35);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -113,6 +195,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         value: _notifications,
                         onChanged: (v) => _onToggle('notifications', v),
                         orange: primaryOrange,
+                      ),
+                      const Divider(height: 1, indent: 50, color: Colors.grey),
+
+                      // NEW GLOBAL SOUND SETTING
+                      _ArrowRow(
+                        icon: Icons.music_note_rounded,
+                        label: 'Alert Sound',
+                        trailing: _getSoundName(),
+                        orange: primaryOrange,
+                        onTap: () =>
+                            _showSoundPicker(context, primaryOrange, theme),
                       ),
                       const Divider(height: 1, indent: 50, color: Colors.grey),
 
@@ -215,7 +308,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.info_outline_rounded,
                         label: 'App Version',
                         orange: primaryOrange,
-                        trailing: 'v1.2.0',
+                        trailing: 'v1.0.0',
                         showChevron: false,
                       ),
                     ],

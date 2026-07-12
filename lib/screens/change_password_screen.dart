@@ -141,8 +141,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 obscureText: _obscureNew,
                 onToggle: () => setState(() => _obscureNew = !_obscureNew),
                 validator: (val) {
-                  if (val == null || val.length < 6)
+                  if (val == null || val.length < 6) {
                     return "Must be at least 6 characters";
+                  }
                   return null;
                 },
                 theme: theme,
@@ -157,8 +158,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 onToggle: () =>
                     setState(() => _obscureConfirm = !_obscureConfirm),
                 validator: (val) {
-                  if (val != _newPasswordController.text)
+                  if (val != _newPasswordController.text) {
                     return "Passwords do not match";
+                  }
                   return null;
                 },
                 theme: theme,

@@ -19,7 +19,7 @@ class CustomBottomNav extends StatelessWidget {
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
       currentIndex: activeIndex,
-      selectedItemColor: primaryOrange, // DYNAMIC ACCENT
+      selectedItemColor: primaryOrange,
       unselectedItemColor: Colors.grey,
       onTap: (index) {
         if (index == activeIndex) return;

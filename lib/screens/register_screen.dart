@@ -167,18 +167,10 @@ class _RegisterPageState extends State<RegisterPage> {
             children: [
               const SizedBox(height: 48),
               Center(
-                child: Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: orange,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Icon(
-                    Icons.restaurant_menu_rounded,
-                    color: Colors.white,
-                    size: 38,
-                  ),
+                child: Image.asset(
+                  'assets/images/full_logo.png',
+                  height: 100,
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(height: 20),

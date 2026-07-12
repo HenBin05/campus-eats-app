@@ -122,19 +122,6 @@ class _LoginPageState extends State<LoginPage> {
                   'assets/images/full_logo.png',
                   height: 100,
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      color: orange,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Icon(
-                      Icons.restaurant_menu_rounded,
-                      color: Colors.white,
-                      size: 38,
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(height: 48),

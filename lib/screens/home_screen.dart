@@ -6,8 +6,26 @@ import 'stall_menu_screen.dart';
 import 'orders_screen.dart';
 import 'map_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+// 1. CHANGED to StatefulWidget to handle category selection state
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  // 2. Track the currently selected category
+  String _selectedCategory = 'All';
+
+  // Define our categories and their emojis cleanly
+  final List<Map<String, String>> _categories = [
+    {'name': 'All', 'emoji': '🍽️'},
+    {'name': 'Malay', 'emoji': '🍛'},
+    {'name': 'Chinese', 'emoji': '🥢'},
+    {'name': 'Indian', 'emoji': '🫓'},
+    {'name': 'Western', 'emoji': '🍔'},
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +123,7 @@ class HomeScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: primaryOrange.withOpacity(0.2),
+                      color: primaryOrange.withValues(alpha: 0.2),
                       blurRadius: 15,
                       offset: const Offset(0, 6),
                     ),
@@ -144,38 +162,33 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
+
+              // 3. Dynamic Category List
               SizedBox(
                 height: 42,
-                child: ListView(
+                child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
-                  children: [
-                    _buildCategoryChip(context, "All 🍽️", true, primaryOrange),
-                    _buildCategoryChip(
-                      context,
-                      "Malay 🍛",
-                      false,
-                      primaryOrange,
-                    ),
-                    _buildCategoryChip(
-                      context,
-                      "Chinese 🥢",
-                      false,
-                      primaryOrange,
-                    ),
-                    _buildCategoryChip(
-                      context,
-                      "Indian 🫓",
-                      false,
-                      primaryOrange,
-                    ),
-                    _buildCategoryChip(
-                      context,
-                      "Western 🍔",
-                      false,
-                      primaryOrange,
-                    ),
-                  ],
+                  itemCount: _categories.length,
+                  itemBuilder: (context, index) {
+                    final category = _categories[index];
+                    final bool isSelected =
+                        _selectedCategory == category['name'];
+
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedCategory = category['name']!;
+                        });
+                      },
+                      child: _buildCategoryChip(
+                        context,
+                        "${category['name']} ${category['emoji']}",
+                        isSelected,
+                        primaryOrange,
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 25),
@@ -243,18 +256,42 @@ class HomeScreen extends StatelessWidget {
                       child: Text('No stalls available right now.'),
                     );
                   }
-                  final stalls = snapshot.data!.docs;
+
+                  // 4. FILTER THE STALLS BASED ON SELECTION
+                  final allStalls = snapshot.data!.docs;
+                  final filteredStalls = _selectedCategory == 'All'
+                      ? allStalls
+                      : allStalls.where((doc) {
+                          var data = doc.data() as Map<String, dynamic>;
+                          return data['category'] == _selectedCategory;
+                        }).toList();
+
+                  // 5. Handle empty state if a category has no stalls yet
+                  if (filteredStalls.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: Text(
+                          'No $_selectedCategory stalls found. 🧑‍🍳',
+                          style: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
 
                   return ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: stalls.length,
+                    itemCount: filteredStalls.length, // Use the filtered list
                     itemBuilder: (context, index) {
                       var stallData =
-                          stalls[index].data() as Map<String, dynamic>;
+                          filteredStalls[index].data() as Map<String, dynamic>;
                       return _buildStallCard(
                         context,
-                        stalls[index].id,
+                        filteredStalls[index].id,
                         stallData['name'] ?? 'Unknown Stall',
                         stallData['imageUrl'] ??
                             'https://via.placeholder.com/150',
@@ -287,19 +324,19 @@ class HomeScreen extends StatelessWidget {
         border: Border.all(
           color: isSelected
               ? Colors.transparent
-              : theme.colorScheme.onSurface.withOpacity(0.1),
+              : theme.colorScheme.onSurface.withValues(alpha: 0.1),
         ),
         boxShadow: isSelected
             ? [
                 BoxShadow(
-                  color: primaryOrange.withOpacity(0.15),
+                  color: primaryOrange.withValues(alpha: 0.15),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
               ]
             : [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
+                  color: Colors.black.withValues(alpha: 0.02),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -313,7 +350,7 @@ class HomeScreen extends StatelessWidget {
                 ? (theme.brightness == Brightness.dark
                       ? Colors.black
                       : Colors.white)
-                : theme.colorScheme.onSurface.withOpacity(0.7),
+                : theme.colorScheme.onSurface.withValues(alpha: 0.7),
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             fontSize: 13,
           ),
@@ -343,7 +380,7 @@ class HomeScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 15,
               offset: const Offset(0, 6),
             ),
@@ -359,7 +396,10 @@ class HomeScreen extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.bottomCenter,
               end: Alignment.topCenter,
-              colors: [Colors.black.withOpacity(0.75), Colors.transparent],
+              colors: [
+                Colors.black.withValues(alpha: 0.75),
+                Colors.transparent,
+              ],
             ),
           ),
           padding: const EdgeInsets.all(18),
